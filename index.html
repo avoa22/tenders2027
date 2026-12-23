@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CMWSSB Tender Eligibility</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1c2430;
+      --muted: #5b6573;
+      --card: #fffdf8;
+      --line: #d9d1c3;
+      --accent: #0f5c6b;
+      --accent-soft: #e4f1f3;
+      --open: #1f7a4d;
+      --open-bg: #e5f5ec;
+      --expired: #8a3b32;
+      --expired-bg: #f8e8e6;
+      --shadow: 0 10px 30px rgba(28, 36, 48, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, #efe6d4 0, transparent 28%),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.85rem;
+      letter-spacing: -0.03em;
+    }
+
+    .lead { margin: 0; color: var(--muted); max-width: 70ch; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stat {
+      background: var(--accent-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 18px 0 16px;
+    }
+
+    input[type="search"] {
+      flex: 1 1 260px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+    }
+
+    .filters { display: flex; gap: 8px; }
+    .filters button {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .filters button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0 0 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .tender-id {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .work-name {
+      margin: 8px 0 0;
+      font-size: 1.05rem;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge.open { background: var(--open-bg); color: var(--open); }
+    .badge.expired { background: var(--expired-bg); color: var(--expired); }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 12px 0 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    ul { margin: 0; padding-left: 1.15rem; }
+    li { margin: 0 0 6px; }
+
+    .card.expired {
+      background: #f7f2ef;
+      border-color: #e2cfcb;
+    }
+    .card.expired .tender-id,
+    .card.expired .work-name,
+    .card.expired .meta,
+    .card.expired .eligibility {
+      text-decoration: line-through;
+      text-decoration-thickness: 1.5px;
+      color: #7a6a66;
+    }
+    .card.expired .tender-id { color: #7a6a66; }
+
+    .empty {
+      display: none;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: 1fr; }
+      .card-top { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Tender ID and eligibility</h1>
+      <p class="lead">
+        Unique CMWSSB tenders found in this folder. Duplicate copies of the same tender ID were kept once.
+        Status is based on the bid submission closing date as of 23 December 2026.
+      </p>
+      <div class="stats">
+        <div class="stat"><strong>27</strong> unique tenders</div>
+        <div class="stat"><strong>24</strong> still open</div>
+        <div class="stat"><strong>3</strong> expired</div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search tender ID, work, or eligibility" />
+      <div class="filters">
+        <button class="active" data-filter="all">All</button>
+        <button data-filter="open">Open</button>
+        <button data-filter="expired">Expired</button>
+      </div>
+    </div>
+    <p class="note">Expired tenders stay on the list and are struck through.</p>
+
+    <main id="list">
+      <!-- OPEN: closing 28.12.2026 -->
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/LT/WSS/MWB/243/2026-27</p>
+            <p class="work-name">Providing additional 7 nos. of 200 mm dia borewells and allied works at Madhavaram Booster and Minjur Well Fields, RO II</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889408</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 27,900</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIIA and IVB and above: civil and pipeline works above Rs. 15.00 lakh, and electro-mechanical works above Rs. 6.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil/pipe works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/LT/WSS/MWB/244/2026-27</p>
+            <p class="work-name">Construction of India Mark-II deep borewell pumps using power rig and allied work at various locations in SE South Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889329</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 10,200</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IVA and above: civil and pipeline works of more than Rs. 6.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipeline works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/LT/WSS/MWB/245/2026-27</p>
+            <p class="work-name">Providing borewell and allied works for improvement of water supply at various locations in Area XIII and Area XIV under SE South Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889672</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 21,600</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIIA and VB and above: civil and pipeline works above Rs. 15.00 lakh, and electro-mechanical works of any value.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipeline works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/LT/WSS/MWB/248/2026-27</p>
+            <p class="work-name">Construction of new shallow borewells with erection of 3 HP submersible pumpsets at various locations in Area XV under SE (South) Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889722</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 24,600</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IVA and IVB and above: civil and pipeline works above Rs. 6.00 lakh, and electro-mechanical works above Rs. 6.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil/pipe works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3788/2026-27</p>
+            <p class="work-name">Construction of India Mark-II deep borewell pumps and tubewell using power rig and allied work at various locations in Area 4, 5 and 6</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889835</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 62,800</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA: civil and pipeline works above Rs. 75.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipeline works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3789/2026-27</p>
+            <p class="work-name">Construction of India Mark-II deep borewell pumps using power rig and allied work at various locations in Area VII, VIII and IX in Central Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889543</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 57,200</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA: civil and pipeline works above Rs. 75.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipeline works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3790/2026-27</p>
+            <p class="work-name">Construction of India Mark-II deep borewell pumps using power rig and allied work at various locations in Area X and Area XI under SE (SW) Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889401</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 52,700</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA: civil and pipeline works above Rs. 75.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipeline works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3791/2026-27</p>
+            <p class="work-name">Providing borewell for improvement of water supply at various headworks, and borewell with power pump and allied works, in Area I, Area II and Area III under SE (N) Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889259</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 1,12,000</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA and IIB and above: civil and pipeline works above Rs. 75.00 lakh, and electro-mechanical works above Rs. 30.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil and pipeline works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3793/2026-27</p>
+            <p class="work-name">Providing borewell and allied works at various headworks in Area VII, VIII and IX, and borewell with power pump including 3000 litre HDPE tanks in Area VIII, Central Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889645</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 74,700</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA and IIIB and above: civil and pipeline works above Rs. 75.00 lakh, and electro-mechanical works above Rs. 15.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil and pipeline works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3794/2026-27</p>
+            <p class="work-name">Supply, delivery and laying of 800 mm / 750 mm DI pipeline at Madhavaram desalination pump house, interconnecting with the 750 mm North main, to supply Patel Nagar WDS</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889617</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 85,200</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA and IIIB and above: civil and pipeline works above Rs. 75.00 lakh, and electro-mechanical works above Rs. 15.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil and pipeline works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3795/2026-27</p>
+            <p class="work-name">Revamping of electro-mechanical items and allied works at Magaral Booster I for augmentation of groundwater</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889515</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 36,700</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIB and IVA and above: electro-mechanical works of more than Rs. 30.00 lakh, and civil and pipeline works of more than Rs. 6.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category B electro-mechanical works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year; and Category A civil and pipeline works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year.</li>
+          <li>Similar-nature works during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3796/2026-27</p>
+            <p class="work-name">Revamping of electro-mechanical items and allied works at Magaral Booster II for augmentation of groundwater</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889621</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 54,800</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIB and IIIA and above: electro-mechanical works above Rs. 30.00 lakh, and civil and pipeline works above Rs. 15.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil and pipeline works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3797/2026-27</p>
+            <p class="work-name">Revamping of electro-mechanical items and allied works at Keelanur booster station for augmentation of groundwater</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889737</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 53,700</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIB and IVA and above: electro-mechanical works above Rs. 30.00 lakh, and civil and pipeline works above Rs. 6.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category B electro-mechanical works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year; and Category A civil and pipeline works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/NCB/MWB/3798/2026-27</p>
+            <p class="work-name">Rehabilitation of 4 MLD online self-cleaning drinking water treatment plant, including operation and maintenance for 12 months, at Porur</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889837</span>
+          <span>Closes: 28.12.2026, 3:00 pm</span>
+          <span>Bid security: Rs. 90,700</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>Annual financial turnover in any one year from 01.04.2021 to 31.03.2026 of not less than Rs. 161.37 lakh.</li>
+          <li>Satisfactorily completed any work of not less than Rs. 64.55 lakh in a single contract.</li>
+          <li>Must have constructed, or rehabilitated, an online self-cleaning drinking water treatment plant of at least 1.0 MLD, in successful operation for at least one year in a Central, PSU, or State Government undertaking in India.</li>
+          <li>Must also have operated and maintained a similar plant of at least 1.0 MLD for at least one year in a Central, PSU, or State Government undertaking in India.</li>
+          <li>The contractor or identified subcontractor must hold a Class C electrical licence and have executed similar electrical works totalling Rs. 1.61 lakh in any one year.</li>
+          <li>Joint venture / consortium bids are allowed. Debarred or blacklisted bidders are disqualified. Turnover and completed-work values get 5% yearly weightage to 2026-27 prices.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3799/2026-27</p>
+            <p class="work-name">Providing additional 11 nos. of 200 mm dia borewells and allied works for extraction of groundwater at Tamaraipakkam Well Fields, RO II</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889443</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 38,000</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIA and IIIB and above: civil and pipeline works above Rs. 30.00 lakh, and electro-mechanical works above Rs. 15.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil/pipe works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3800/2026-27</p>
+            <p class="work-name">Providing 2 nos. of 40 kg/hr vacuum feed chlorinators with accessories, pumps, LT panel, civil structure and shed at Porur WDS</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889578</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 35,100</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIB and IVA and above: electro-mechanical works of more than Rs. 30.00 lakh, and civil and pipeline works of more than Rs. 6.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category B electro-mechanical works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year; and Category A civil and pipeline works of more than Rs. 10.00 lakh as a single work, or Rs. 20.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3801/2026-27</p>
+            <p class="work-name">Providing 2 nos. of 40 kg/hr vacuum feed chlorinators with accessories, pumps, LT panel, civil structure and shed at Magaral Booster, RO II</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889323</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 35,100</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIB and IIIA and above: electro-mechanical works above Rs. 30.00 lakh, and civil and pipeline works above Rs. 15.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil/pipe works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3802/2026-27</p>
+            <p class="work-name">Providing borewell at various headworks in Area XI, and borewell with power pump including 3000 litre HDPE tank, in Area XI and Area XII under SE (SW) Range</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889254</span>
+          <span>Closes: 28.12.2026, 12:00 noon</span>
+          <span>EMD: Rs. 35,900</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIA and IIIB and above: civil and pipeline works above Rs. 30.00 lakh, and electro-mechanical works above Rs. 15.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show: Category A civil/pipe works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year; and Category B electro-mechanical works of more than Rs. 25.00 lakh as a single work, or Rs. 45.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">MAT/OT/022/2026-27</p>
+            <p class="work-name">Supply and delivery of rotational moulded polyethylene (HDPE) 3000 litre water storage tanks, IS 12701, for Areas I, II, III and IV (Package I)</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889917</span>
+          <span>Closes: 28.12.2026, 3:00 pm</span>
+          <span>EMD: Rs. 65,100</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>The tenderer must be a manufacturer, dealer, or CMWSSB registered contractor of Class III, Class II or Class I, with a valid certificate.</li>
+          <li>Dealers, distributors, or Board-registered contractors must enclose an authorisation letter from the manufacturer.</li>
+          <li>Annual financial turnover in any one year from 2021-22 to 2025-26 of not less than Rs. 65.00 lakh with GST, supported by a chartered accountant certificate and PAN.</li>
+          <li>Dealers, distributors, or Board-registered contractors must furnish ISO 9001:2015 or ISO 9001:2026 certification of the OEM covering manufacture/supply of the tendered item.</li>
+          <li>Valid BIS ISI licence to manufacture rotational moulded HDPE 3000 litre tanks as per IS 12701/1996, latest revision.</li>
+          <li>Must not be currently blacklisted, and must have no blacklisting history with any Government organisation for the past 5 years. One bid only per manufacturer/dealer/distributor.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">MAT/OT/025/2026-27</p>
+            <p class="work-name">Supply and delivery of rotational moulded polyethylene (HDPE) 3000 litre water storage tanks, IS 12701, for Areas XI, XII, XIII, XIV and XV (Package IV)</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889941</span>
+          <span>Closes: 28.12.2026, 3:00 pm</span>
+          <span>EMD: Rs. 87,200</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>The tenderer must be a manufacturer, dealer, or CMWSSB registered contractor of Class III, Class II or Class I, with a valid certificate.</li>
+          <li>Dealers, distributors, or Board-registered contractors must enclose an authorisation letter from the manufacturer.</li>
+          <li>Annual financial turnover in any one year from 2021-22 to 2025-26 of not less than Rs. 88.00 lakh with GST, supported by a chartered accountant certificate and PAN.</li>
+          <li>Dealers, distributors, or Board-registered contractors must furnish ISO 9001:2015 or ISO 9001:2026 certification of the OEM covering manufacture/supply of the tendered item.</li>
+          <li>Valid BIS ISI licence to manufacture rotational moulded HDPE 3000 litre tanks as per IS 12701/1996, latest revision.</li>
+          <li>Must not be currently blacklisted, and must have no blacklisting history with any Government organisation for the past 5 years. One bid only per manufacturer/dealer/distributor.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/LT/SEW/DEP/242/2026-27</p>
+            <p class="work-name">Strengthening of existing GIS infrastructure of CMWSSB: survey of STPs, SPS and pumping main (Package I)</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 881388</span>
+          <span>Closes: 29.12.2026, 3:00 pm</span>
+          <span>EMD: Rs. 32,300</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IIA and above: civil and pipeline works above Rs. 30.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipeline works of more than Rs. 50.00 lakh as a single work, or Rs. 90.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">MAT/OT/026/2026-27</p>
+            <p class="work-name">Supply and delivery of high pressure jet rodding hose on annual rate contract basis for 2026-27</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 890302</span>
+          <span>Closes: 04.01.2027, 3:00 pm</span>
+          <span>EMD: Rs. 1,15,000</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>Annual financial turnover in any one year from 2021-22 to 2025-26 of not less than Rs. 115.00 lakh, supported by a chartered accountant certificate and PAN.</li>
+          <li>The manufacturer must be Indian, with a valid manufacturing-capacity certificate from a Government organisation for at least 57 nos. of 20 mm dia and 80 nos. of 25 mm dia per annum.</li>
+          <li>GST registration document must be submitted.</li>
+          <li>No history of blacklisting by any Government organisation at the time of submission; notarised affidavit required.</li>
+          <li>If the tenderer is a dealer or distributor, an authorisation letter from the manufacturer is mandatory. One bid only per manufacturer/dealer/distributor.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/SEW/MWB/3786/2026-27</p>
+            <p class="work-name">Outsourcing of operation and maintenance of Kamakotti Nagar SPS (including Kovalan Nagar LS) and Mylai Balaji Nagar SPS (including Mylai Balaji Nagar LS) for 3 years in Area XIV</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889481</span>
+          <span>Closes: 05.01.2027, 3:00 pm</span>
+          <span>EMD: Rs. 1,02,000</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IB: electro-mechanical works of more than Rs. 75.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category B electro-mechanical works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card" data-status="open">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/SEW/MWB/3787/2026-27</p>
+            <p class="work-name">Outsourcing of operation and maintenance of Palikaranai SPS (including Kinatru Salai LS and Kamarajar Street LS) and Vallal Pari Nagar SPS for 3 years in Area XIV</p>
+          </div>
+          <span class="badge open">Open</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 889820</span>
+          <span>Closes: 05.01.2027, 3:00 pm</span>
+          <span>EMD: Rs. 1,20,000</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IB: electro-mechanical works of more than Rs. 75.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category B electro-mechanical works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <!-- EXPIRED -->
+      <article class="card expired" data-status="expired">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">MAT/OT/021/2026-27</p>
+            <p class="work-name">Supply, delivery and installation of 260 nos. of water filter machines in all depots, area offices and unit offices of CMWSSB</p>
+          </div>
+          <span class="badge expired">Expired</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 880679</span>
+          <span>Closed: 03.12.2026, 3:00 pm</span>
+          <span>EMD: Rs. 89,000</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>Annual financial turnover in any one year from 2023-24 to 2025-26 of not less than Rs. 89.00 lakh, supported by a chartered accountant certificate and PAN.</li>
+          <li>GST registration in Tamil Nadu is mandatory.</li>
+          <li>Authorised dealer / distributor certificate from the manufacturer.</li>
+          <li>Must have supplied, delivered and installed 130 nos. of water purifiers in the past three years in any Tamil Nadu Government department or organisation.</li>
+          <li>The tenderer or the OEM must have ISO 9001:2015 certification.</li>
+          <li>Must have a functional service centre in Chennai.</li>
+          <li>Currently blacklisted tenderers are ineligible, and there must be no blacklisting history with any Government organisation for the past 5 years.</li>
+        </ul>
+      </article>
+
+      <article class="card expired" data-status="expired">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/WSS/MWB/3785/2026-27</p>
+            <p class="work-name">Outsourcing of 15 sample takers for checking and collection of water samples in all 200 depots for two years</p>
+          </div>
+          <span class="badge expired">Expired</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 879620</span>
+          <span>Closed: 22.12.2026, 3:00 pm</span>
+          <span>EMD: Rs. 76,900</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>CMWSSB registered contractors in Class IA: civil and pipe-laying works above Rs. 75.00 lakh.</li>
+          <li>Contractors registered in other Central or State Government departments in the equivalent class and above, who have executed similar works of the same or higher magnitude, may also bid.</li>
+          <li>Unregistered-with-Board bidders must show Category A civil and pipe-laying works of more than Rs. 100.00 lakh as a single work, or Rs. 225.00 lakh from multiple works in a single year.</li>
+          <li>Experience in water supply and sewerage sectors during 2021-22 to 2025-26, with 5% yearly price weightage to 2026-27, plus a performance certificate from an Executive Engineer or above.</li>
+        </ul>
+      </article>
+
+      <article class="card expired" data-status="expired">
+        <div class="card-top">
+          <div>
+            <p class="tender-id">CNT/ICB/MWB/SWRO/CON/023/2026-27</p>
+            <p class="work-name">Consultancy for prefeasibility studies, DPR, bid documents and bid evaluation for a 400 MLD SWRO desalination plant at Kattupalli village, Minjur</p>
+          </div>
+          <span class="badge expired">Expired</span>
+        </div>
+        <div class="meta">
+          <span>Work ID: 868967</span>
+          <span>Closed: 22.12.2026, 3:00 pm</span>
+          <span>Bid security: Rs. 2.50 lakh</span>
+        </div>
+        <h2>Eligibility criteria</h2>
+        <ul class="eligibility">
+          <li>The consultancy firm, on its own or as a consortium / joint-venture member, must have prepared the DPR for at least one 50 MLD sea-water reverse osmosis desalination plant in a single contract.</li>
+          <li>That 50 MLD plant must have been commissioned and functioning satisfactorily for at least one year during the last five years.</li>
+          <li>The DPR assignment must cover bathymetric survey, detailed design of plant units, cost estimate, ESHS impact assessment and mitigation plan, and transmission main with associated infrastructure.</li>
+          <li>A performance certificate from the plant owner/client covering those details is required. National and international consultants may participate.</li>
+        </ul>
+      </article>
+    </main>
+
+    <p class="empty" id="empty">No tenders match this search.</p>
+
+    <footer>
+      Source: tender schedules in this folder. Common works-tender conditions also apply: notarised eligibility documents, online EMD, no consortium bids unless stated, and ineligible or blacklisted bids treated as non-responsive. Successful unregistered bidders must register with CMWSSB in the appropriate class.
+    </footer>
+  </div>
+
+  <script>
+    const search = document.getElementById("search");
+    const buttons = document.querySelectorAll(".filters button");
+    const cards = [...document.querySelectorAll(".card")];
+    const empty = document.getElementById("empty");
+    let filter = "all";
+
+    function apply() {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      cards.forEach((card) => {
+        const statusOk = filter === "all" || card.dataset.status === filter;
+        const textOk = !q || card.textContent.toLowerCase().includes(q);
+        const visible = statusOk && textOk;
+        card.style.display = visible ? "" : "none";
+        if (visible) shown += 1;
+      });
+      empty.style.display = shown ? "none" : "block";
+    }
+
+    search.addEventListener("input", apply);
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buttons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        filter = btn.dataset.filter;
+        apply();
+      });
+    });
+  </script>
+</body>
+</html>
